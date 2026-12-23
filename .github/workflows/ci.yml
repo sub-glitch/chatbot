@@ -1,0 +1,46 @@
+name: CI-chatbot
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.11
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+      - name: Python syntax check
+        run: |
+          python -m py_compile app.py    
+      - name: Build docker image
+        run: |
+          docker build -t chatbot .       
+      - name: Run container
+        run: |
+          docker run -d -p 10000:10000 --name chatbot-test chatbot 
+      - name: Test application
+        run: |
+          for i in {1..10}; do
+            if curl --fail http://localhost:10000/; then
+              echo "Application is responding!"
+              exit 0
+            fi
+
+            echo "Waiting for Flask to start..."
+            sleep 3
+          done
+
+          echo "Application failed to respond."
+          exit 1
+      - name: Clean up
+        if: always()
+        run: |
+          docker stop chatbot-test || true
+          docker rm chatbot-test || true    
