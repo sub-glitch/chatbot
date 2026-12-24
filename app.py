@@ -3,7 +3,6 @@ from flask import Flask, request, jsonify, render_template_string
 from groq import Groq
 
 app = Flask(__name__)
-client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 PAGE = """
 <!doctype html>
@@ -54,12 +53,21 @@ def home():
 
 @app.route("/chat", methods=["POST"])
 def chat():
+    api_key = os.getenv("GROQ_API_KEY")
+
+    if not api_key:
+        return jsonify(error="Groq API key is not configured"), 500
+
+    client = Groq(api_key=api_key)
+
     history = request.get_json()["history"]
     system = {"role": "system", "content": "You are a helpful, concise assistant."}
+
     result = client.chat.completions.create(
         model="openai/gpt-oss-20b",
         messages=[system] + history,
     )
+
     return jsonify(reply=result.choices[0].message.content)
 
 if __name__ == "__main__":
