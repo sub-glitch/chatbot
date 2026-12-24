@@ -39,6 +39,11 @@ jobs:
 
           echo "Application failed to respond."
           exit 1
+      - name: Check container logs
+        if: failure()
+        run: |
+          docker ps -a
+          docker logs chatbot-test    
       - name: Clean up
         if: always()
         run: |
